@@ -1,30 +1,58 @@
-const $=id=>document.getElementById(id),fmt=v=>(v/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}),money=v=>'¥'+fmt(v),methods=['等额本息','等额本金'],views=['月供对比','公积金余额','剩余本金','现金还贷'],periods=['按月','按年'],defaults={h:450000,p:300000,y:20,r:2.6,b:95364,d:3786,w:10000,k:6}
-let j=0,v=0,a=0,x,plans,t,rows,valid=false
+const $=id=>document.getElementById(id),fmt=v=>(v/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}),money=v=>'¥'+fmt(v),methods=['等额本金','等额本息'],views=['月供对比','公积金余额','剩余本金','现金还贷'],periods=['按月','按年'],defaults={h:450000,p:300000,y:20,r:2.6,b:100000,d:3700,w:0,k:6}
+let preset=1,j=0,v=0,a=0,x,plans,t,rows,valid=false
 for(let [id,label,unit='元'] of [['h','房屋总价'],['p','贷款金额'],['y','贷款年限','年'],['r','贷款年利率','%'],['b','账户余额'],['d','每月缴存'],['w','首付提取'],['k','开通门槛','倍']]){
  $(('hpyr'.includes(id)?'loan':'fund')).insertAdjacentHTML('beforeend','<label>'+label+'<span class="field"><input id="'+id+'" type="number" min="0" step="'+(id==='y'?1:id==='r'?'any':'.01')+'">'+unit+'</span></label>')
 }
-function tabs(id,labels,index,change){$(id).replaceChildren(...labels.map((s,i)=>{let b=document.createElement('button');b.textContent=s;b.setAttribute('aria-pressed',i===index);b.onclick=()=>{change(i);render();$(id).children[i].focus()};return b}))}
+function tabButton(id,label,i,index,change){
+ const button=document.createElement('button')
+ button.type='button'
+ button.textContent=label
+ button.setAttribute('aria-pressed',i===index)
+ button.onclick=()=>{
+   change(i)
+   render()
+   $(id).querySelectorAll('button')[i].focus({preventScroll:true})
+ }
+ return button
+}
+function tabs(id,labels,index,change){
+ $(id).replaceChildren(...labels.map((label,i)=>tabButton(id,label,i,index,change)))
+}
+function selectMethod(i){j=i}
 const stat=(s,n)=>'<div class="stat">'+s+'<b>'+n+'</b></div>',line=(s,n)=>'<div class="row">'+s+'<strong>'+n+'</strong></div>',bar=f=>'<div class="bar"><div style="width:'+100*f+'%"></div></div>',grid=items=>'<div class="grid">'+items.map(([s,n])=>stat(s,n)).join('')+'</div>',table=(h,body)=>'<table><thead><tr>'+h.map(z=>'<th>'+z+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table>',when=z=>z.start?'第 '+z.start+' 月':'期限内未达标'
-function reset(){for(let id in defaults)$(id).value=defaults[id];$('auto').checked=true;$('keep').checked=false;resetPrepayments();j=v=a=0;render()}
+function reset(){for(let id in defaults)$(id).value=defaults[id];$('auto').checked=true;$('keep').checked=true;preset=1;resetPrepayments();j=v=a=0;render()}
 $('reset').onclick=reset
-document.querySelector('aside').oninput=e=>{let id=e.target.id;if(id==='years')$('y').value=e.target.value;if(id==='draw')$('w').value=e.target.value;if(id==='r')$('auto').checked=false;if($('auto').checked)$('r').value=+$('y').value<=5?2.1:2.6;render()}
-document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{if(!Number.isFinite(x.h+x.p+x.b))return;let max=Math.max(0,Math.min(x.b,x.h-x.p));$('w').value=[0,(simulate({...x,w:0},j).limit/100),max][+b.dataset.q].toFixed(2);render()})
+document.querySelector('aside').oninput=e=>{let id=e.target.id;if(id==='w'||id==='draw')preset=null;if(id==='years')$('y').value=e.target.value;if(id==='draw')$('w').value=e.target.value;if(id==='r')$('auto').checked=false;if($('auto').checked)$('r').value=+$('y').value<=5?2.1:2.6;render()}
+const shortcuts=document.querySelectorAll('[data-q]')
+shortcuts.forEach(b=>b.onclick=()=>{preset=Number(b.dataset.q);render()})
 function render(){
  x=Object.fromEntries(Object.keys(defaults).map(k=>[k,$(k).valueAsNumber]));x.keep=$('keep').checked
- $('years').value=x.y;$('draw').max=Math.max(0,Math.min(x.b,x.h-x.p))||0;$('draw').value=x.w
+ shortcuts.forEach(b=>b.setAttribute('aria-pressed',preset===Number(b.dataset.q)))
+ if(preset!==null)$('w').value=x.w=0
+ $('years').value=x.y
  let err=Object.keys(defaults).some(k=>!Number.isFinite(x[k])||!$(k).validity.valid||x[k]>1e9)?'请填写有效非负数，金额和倍数最多两位小数，年限为整数。':x.y<1||x.y>30?'贷款年限请填 1 至 30 年。':x.r>100||x.k>1000?'利率不能超过 100%，门槛不能超过 1000 倍。':x.p<=0||x.p>x.h?'贷款须大于零且不超过房价。':Math.round(x.w*100)>Math.min(Math.round(x.b*100),Math.round((x.h-x.p)*100))?'提取额超过余额或首付，请调低或选择最大提取。':''
  $('error').textContent=err;valid=!err;for(let id of ['results','detail','allocation'])$(id).hidden=!valid;if(err)return
- const prepayments=readPrepayments(),policy={basis:$('reserve-basis').value,reopen:$('reopen').checked}
- const baseline=[0,1].map(i=>simulate(x,i))
- plans=prepayments.length?[0,1].map(i=>simulate(x,i,prepayments,policy)):baseline
- t=plans[j];let down=Math.round((x.h-x.p)*100),cash=down-Math.round(x.w*100),left=Math.round((x.b-x.w)*100),total=Math.round(x.p*100)+t.interest,f=t.rows[0],diff=plans[0].interest-plans[1].interest
- tabs('methods',methods,j,i=>j=i);tabs('views',views,v,i=>v=i);tabs('periods',periods,a,i=>a=i)
+ const maxDraw=Math.min(roundCent(x.b*100),roundCent((x.h-x.p)*100))
+ if(preset!==null){
+   const cents=preset===1?simulate(x,j===0).limit:preset===2?maxDraw:0
+   x.w=cents/100
+   $('w').value=x.w.toFixed(2)
+ }
+ $('draw').max=maxDraw/100
+ $('draw').value=x.w
+ const prepayments=readPrepayments(),policy={basis:'first',reopen:false}
+ const baseline=[true,false].map(equalPrincipal=>simulate(x,equalPrincipal))
+ plans=prepayments.length?[true,false].map(equalPrincipal=>simulate(x,equalPrincipal,prepayments,policy)):baseline
+ t=plans[j];let down=Math.round((x.h-x.p)*100),cash=down-Math.round(x.w*100),left=Math.round((x.b-x.w)*100),total=Math.round(x.p*100)+t.interest,f=t.rows[0],diff=plans[1].interest-plans[0].interest
+ tabs('methods',methods,j,selectMethod);tabs('views',views,v,i=>v=i);tabs('periods',periods,a,i=>a=i)
  $('allocation').innerHTML=line('首付合计 · '+(down/x.h).toFixed(2)+'%',money(down))+line('现金首付',money(cash))+bar(x.b?x.w/x.b:1)+line('提取用于首付',money(x.w*100))+line('提取后留存',money(left))+line('开通门槛',money(t.gate))+line('预留门槛后最多可提',x.b*100+.001<t.gate?'余额不足':money(t.limit))+'<div class="note">'+(left>=t.gate?'提取后已达门槛':'尚差 '+money(t.gate-left))+' · '+(t.start?'预计第 '+t.start+' 月开通':'期限内未达标')+'</div>'
  $('summary').innerHTML='<div class="lead"><div class="stat">首月月供（元）</div><div class="big">'+fmt(t.first)+'</div><span>原计划 '+x.y+' 年 · '+t.rows.length+' 期结清 · 年利率 '+x.r+'%</span></div>'+grid([['末月常规月供',money(t.last)],['贷款总利息',money(t.interest)],['累计还款（含提前还本）',money(total)]])
- $('insight').textContent='等额本金首月比等额本息'+(plans[1].first>=plans[0].first?'多':'少')+'还 '+money(Math.abs(plans[1].first-plans[0].first))+'，按各自执行的还款计划，全程'+(diff>=0?'少':'多')+'付利息 '+money(Math.abs(diff))+'。'
+ $('insight').textContent='等额本金首月比等额本息'+(plans[0].first>=plans[1].first?'多':'少')+'还 '+money(Math.abs(plans[1].first-plans[0].first))+'，按各自执行的还款计划，全程'+(diff>=0?'少':'多')+'付利息 '+money(Math.abs(diff))+'。'
  const compareRows=[['首月月供',z=>z.first],['末月常规月供',z=>z.last],['首月本金',z=>z.rows[0].p],['首月利息',z=>z.rows[0].i],['总利息',z=>z.interest],['累计还款',z=>z.interest+x.p*100],['开通门槛',z=>z.gate],['预计开通',when],['全程现金还贷',z=>z.cash]]
  if(prepayments.length)compareRows.push(['公积金提前还本',z=>z.extraFund],['现金提前还本',z=>z.extraCash],['提前还本节省利息',(z,i)=>baseline[i].interest-z.interest])
  $('compare').innerHTML=table(['项目',...methods],compareRows.map(([s,fn])=>'<tr><th scope="row">'+s+'</th>'+plans.map((z,i)=>'<td class="'+(i===j?'sel':'')+'">'+(fn===when?fn(z):money(fn(z,i)))+'</td>').join('')+'</tr>').join(''))+bar(1-t.interest/total)+line(methods[j]+' · 本金 '+(100-100*t.interest/total).toFixed(2)+'%','利息 '+(100*t.interest/total).toFixed(2)+'%')
+ const headers=$('compare').querySelectorAll('thead th')
+ methods.forEach((label,i)=>headers[i+1].replaceChildren(tabButton('compare',label,i,j,selectMethod)))
  const firstYear=annual(t.rows)[0]
  $('flow').innerHTML=grid([['首月缴存减月供',money(f.d-f.pay)],['月供超过缴存',t.count+' 个月'],['累计缴存缺口',money(t.gap)],['预计开通',when(t)],['待开通期间现金月供',money(t.wait)],['第一年现金还贷',money(firstYear.c+firstYear.ec)],['全程现金月供',money(t.scheduledCash)],['现金提前还本',money(t.extraCash)],['全程公积金还贷',money(t.used)],['公积金提前还本',money(t.extraFund)],['结清时公积金余额',money(t.balance)],['现金首付',money(cash)]])+'<div class="note">现金总支出（首付及还贷）　<strong>'+money(cash+t.cash)+'</strong></div>'
  renderPrepayments(t,baseline[j])
@@ -56,8 +84,6 @@ let prepaymentId = 0
 
 function resetPrepayments() {
   $('prepayment-inputs').replaceChildren()
-  $('reserve-basis').value = 'first'
-  $('reopen').checked = false
 }
 
 function addPrepayment() {

@@ -1,25 +1,14 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>住房公积金贷款综合计算器 · 安居算</title><link rel="stylesheet" href="style.css?v=4-3"><meta name="deployment-check" content="2026-12-15-af99b3d"></head><body>
-<header><nav><strong><svg width="34" height="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="9" fill="#087867"/><path d="M6 16L17 7l11 9M9 15v11h16V15M14 25v-6h6v6" fill="none" stroke="white" stroke-width="2.2" stroke-linejoin="round"/></svg>安居算</strong><a href="#rules">ⓘ　测算说明</a></nav></header>
-<main><h1>住房公积金贷款综合计算器</h1><p class="intro">徐州示例 · 调整参数，实时比较月供、利息与现金支出。政策假设尚未完全核实。</p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>住房公积金贷款综合计算器 · 安居算</title><link rel="stylesheet" href="style.css?v=4-4"><meta name="deployment-check" content="2026-12-15-af99b3d"></head><body>
+<header><nav><strong><svg width="34" height="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="9" fill="#087867"/><path d="M6 16L17 7l11 9M9 15v11h16V15M14 25v-6h6v6" fill="none" stroke="white" stroke-width="2.2" stroke-linejoin="round"/></svg>安居算</strong></nav></header>
+<main><h1>住房公积金贷款综合计算器</h1>
 <div class="layout"><aside><section><div class="row"><h2>测算参数</h2><button id="reset" class="plain">↺ 恢复默认</button></div>
 <h3>房屋与贷款</h3><div class="fields" id="loan"></div><input id="years" aria-label="调整贷款年限" type="range" min="1" max="30"><div class="row muted">1 年<span>30 年</span></div><label class="check"><input type="checkbox" id="auto" checked>随年限套用示例利率</label>
 <hr><h3>公积金分配</h3><div class="fields" id="fund"></div><input id="draw" aria-label="调整首付提取金额" type="range" min="0" step=".01"><div class="quick"><button data-q="0">不提取</button><button data-q="1">预留门槛</button><button data-q="2">最大提取</button></div><label class="check"><input id="keep" type="checkbox">开通后仍保留门槛余额</label><p id="error" role="alert"></p><div id="allocation"></div></section></aside>
 <article id="results"><section class="hero"><div class="row"><h2>还款概览</h2><div id="methods" class="tabs"></div></div><div id="summary"></div></section>
 <section id="prepayment"><div class="row"><h2>提前还款</h2><button id="add-prepayment" class="primary" type="button">添加提前还款</button></div>
-<p class="muted">可安排多笔。每笔在当月正常扣款后计算。勾选公积金后自动使用留存门槛以上的可用余额。只用现金时取消勾选，只用公积金时现金填 0 或留空。部分提前还款后按原到期日重算月供。</p>
-<div class="fields">
-<label style="grid-column:1/-1">余额留存按哪一期月供<select id="reserve-basis"><option value="first">原计划首月月供</option><option value="before">提前还款前的下一期月供</option><option value="after">提前还款后的新月供</option></select></label>
-</div>
-<label class="check"><input id="reopen" type="checkbox">模拟提前还款后重新开通逐月冲还贷</label>
-<p class="muted">每笔提前还款（含纯现金还款）都要求公积金余额高于留存门槛。门槛按所选月供乘以设定倍数计算。混合还款时，先为你填写的现金留出可还本金。默认按原首月月供计算门槛，徐州办理口径有待确认。</p>
 <div id="prepayment-inputs"></div><div id="prepayment-results" aria-live="polite"></div></section>
 <section><div class="row"><h2>还款趋势</h2><div id="views" class="tabs"></div></div><div id="legend"></div><div id="plot" tabindex="0" aria-label="逐月趋势，左右方向键查看各期数值"><div id="graph"></div><div id="tip" hidden></div></div><div id="insight"></div></section>
 <section><h2>两种还款方式对比</h2><div class="scroll" id="compare"></div></section>
 <section><h2>公积金与现金流</h2><div id="flow"></div></section></article></div>
 <section id="detail"><div class="row"><h2>还款明细</h2><div id="periods" class="tabs"></div></div><div class="row"><span id="caption"></span><div><button id="copy">复制 CSV</button> <button class="primary" id="export">导出 CSV</button></div></div><div class="scroll tall" id="schedule"></div><span role="status" id="notice"></span></section>
-<section id="rules"><h2>测算说明与政策假设</h2><p>徐州示例参数可手动修改，政策细节尚未完全核实。提取资格、可贷额度、首付比例、利率和扣款规则请向当地公积金中心及贷款银行确认。可查阅<a href="https://xz.jszwfw.gov.cn/col/col168290/index.html">徐州政务服务网</a>。</p>
-<p>自动利率仅为示例，5 年及以下取 2.1%，超过 5 年取 2.6%。手动修改后固定使用输入值。按年利率除以 12 计息，逐期取整到分，末期结清尾差。银行实际账单可能略有不同。</p>
-<p>先扣除首付提取额，再按月先缴存、后判断开通。初次开通按原首月月供乘以设定倍数测算。达标当月开始冲抵，默认此后无需保留开通门槛，可勾选持续保留。可用余额不足时模拟部分冲抵、现金补差。</p>
-<p>徐州公开通知将 6 倍月还款额用作逐月还贷的申请门槛。部分提前还款后要不要重新签约、现金提前还款要不要留存、按哪一期月供计算，均请向公积金中心或承办银行核实。<a href="https://m12333.cn/policy/pypdp.html">徐州政策通知转载</a></p>
-<p>提前还款按选定条件试算，未达留存门槛或超过剩余本金的计划不计入结果。同月多笔按填写顺序处理。若启用重新开通，从下一期按选定门槛重新判断。尚未计入办理前的等待时间、最低金额、次数限制、费用和实际扣款日差异。</p>
-<p>缴存缺口是各月月供超出月缴存的部分之和，可由存量余额覆盖。现金总支出含现金首付、现金月供和现金提前还本。未计入税费、装修、个税扣除、账户利息或缴存和利率变化。输入仅在本页计算。</p></section></main><script src="model.js?v=5"></script><script src="app.js?v=6"></script></body></html>
+</main><script src="model.js?v=5"></script><script src="app.js?v=7"></script></body></html>
